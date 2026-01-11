@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Palm ไรพูลทรัพย์</title>
+    <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --gold: #D4AF37; --dark: #1a1a1a; --glass: rgba(255, 255, 255, 0.95);
+            --blue: #4A90E2; --green: #28a745; --danger: #dc3545; --warning: #ffc107; --urgent: #fd7e14; --gray: #f2f2f7;
+        }
+        
+        body, html { 
+            margin: 0; padding: 0; width: 100%; height: 100%; 
+            background: #f8f9fb; font-family: 'Kanit', sans-serif; 
+            color: var(--dark); overflow-x: hidden; -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Layout & Header */
+        .container { padding: 0 20px 120px 20px; }
+        .header { 
+            background: linear-gradient(135deg, #1a1a1a, #333);
+            padding: calc(env(safe-area-inset-top) + 40px) 25px 60px; 
+            border-radius: 0 0 45px 45px; color: #fff; position: relative;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.15);
+        }
+        .header h1 { margin: 0; font-size: 32px; font-weight: 600; }
+        .header p { margin: 8px 0 0; opacity: 0.6; font-weight: 300; font-size: 15px; }
+
+        /* Social & Settings Buttons */
+        .btn-settings, .btn-facebook, .btn-tiktok { 
+            position: absolute; top: calc(env(safe-area-inset-top) + 15px); 
+            border: none; width: 45px; height: 45px; border-radius: 15px; 
+            color: #fff; display: flex; align-items: center; justify-content: center; 
+            backdrop-filter: blur(5px); transition: 0.2s; text-decoration: none;
+        }
+        .btn-settings { right: 25px; background: rgba(255,255,255,0.15); }
+        .btn-facebook { right: 80px; background: #1877F2; }
+        .btn-tiktok { right: 135px; background: #000; }
+        .btn-settings:active, .btn-facebook:active, .btn-tiktok:active { transform: scale(0.9); opacity: 0.8; }
+
+        /* Action Buttons */
+        .action-grid { display: flex; gap: 18px; margin: 25px 20px 0; }
+        .btn-main { 
+            flex: 1; padding: 25px 15px; border-radius: 28px; border: none;
+            color: #fff; font-weight: 600; font-size: 17px;
+            box-shadow: 0 12px 25px rgba(0,0,0,0.1); transition: 0.2s;
+            display: flex; flex-direction: column; align-items: center; gap: 10px;
+        }
+        .bg-blue { background: linear-gradient(135deg, #4facfe, #00f2fe); }
+        .bg-green { background: linear-gradient(135deg, #43e97b, #38f9d7); }
+
+        /* Dashboard List */
+        .section-header { margin: 35px 5px 15px; font-size: 19px; font-weight: 600; color: #3a3a3c; }
+        .task-card { 
+            background: #fff; border-radius: 30px; padding: 22px; margin-bottom: 16px;
+            display: flex; align-items: center; justify-content: space-between;
+            box-shadow: 0 8px 18px rgba(0,0,0,0.04);
+        }
+
+        /* Floating Map Button */
+        .btn-map-float {
+            position: fixed; bottom: calc(env(safe-area-inset-bottom) + 20px); right: 20px;
+            background: var(--dark); color: #fff; padding: 18px 30px; border-radius: 25px;
+            font-weight: 600; box-shadow: 0 10px 25px rgba(0,0,0,0.3); z-index: 4000; border: none;
+        }
+
+        /* Grid Map Styles */
+        .full-page { 
+            position: fixed; inset: 0; background: #fff; z-index: 5000; display: none; 
+            padding: calc(env(safe-area-inset-top) + 20px) 25px env(safe-area-inset-bottom); overflow-y: auto;
+        }
+        .full-page.active { display: block; animation: slideUp 0.4s cubic-bezier(0.1, 0.7, 0.1, 1); }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+        .btn-x-close {
+            position: absolute; top: calc(env(safe-area-inset-top) + 10px); right: 25px;
+            width: 40px; height: 40px; background: var(--gray); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-weight: bold; border: none;
+        }
+
+        .grid-container { display: grid; grid-template-columns: repeat(14, 1fr); gap: 10px; padding: 20px; min-width: 850px; }
+        .tree-circle {
+            width: 50px; height: 50px; background: #fff; border: 1px solid #eee; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600;
+        }
+
+        /* Tree Status Colors */
+        .tree-circle.has-data { background: var(--green); color: #fff; border: none; }
+        .tree-circle.is-warning { background: var(--warning); color: #000; border: none; }
+        .tree-circle.is-urgent { background: var(--urgent); color: #fff; border: none; }
+        .tree-circle.is-overdue { 
+            background: var(--danger); color: #fff; border: none; 
+            animation: pulse-red 1.5s infinite; 
+        }
+
+        @keyframes pulse-red {
+            0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(220, 53, 69, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
+        }
+
+        /* Form Controls */
+        .form-item { margin-top: 50px; margin-bottom: 25px; }
+        input, select { 
+            width: 100%; padding: 18px; border-radius: 20px; border: 1.5px solid #efeff4;
+            background: #f9f9fb; font-size: 18px; font-family: 'Kanit'; outline: none; box-sizing: border-box;
+        }
+        .color-row { display: flex; gap: 10px; margin-top: 10px; }
+        .c-chip { flex: 1; padding: 15px; border-radius: 15px; text-align: center; color: #fff; border: 3px solid transparent; }
+        .c-chip.selected { border-color: var(--dark); transform: scale(1.05); }
+        /* --- ส่วนที่เพิ่มใหม่ --- */
+.tree-circle.is-hidden {
+    opacity: 0.05; /* ซ่อนให้จางมากจนแทบไม่เห็น */
+    pointer-events: auto; 
+}
+.btn-edit-mode {
+    background: #6c757d; color: white; border: none;
+    padding: 8px 15px; border-radius: 10px; font-size: 12px;
+}
+.btn-edit-mode.active { background: #dc3545; }
+    </style>
+   
+</head>
+<body>
+
+<div id="home-view">
+    <div class="header">
+        <a href="https://www.tiktok.com" target="_blank" class="btn-tiktok">TikTok</a>
+        <a href="https://www.facebook.com" target="_blank" class="btn-facebook">FB</a>
+        <button class="btn-settings" onclick="openPage('settings')">⚙️</button>
+        <h1>Palm Master</h1>
+        <p id="today-text">-</p>
+    </div>
+
+    <div class="action-grid">
+        <button class="btn-main bg-blue" onclick="openPage('pollen')">☺ <span>เพิ่มเกสร</span></button>
+        <button class="btn-main bg-green" onclick="openPage('bunch')">🌴 <span>เพิ่มจั่น</span></button>
+    </div>
+
+    <div class="container">
+        <div class="section-header">⏳ รายการติดตามผล</div>
+        <div id="master-list"></div>
+    </div>
+
+    <button class="btn-map-float" onclick="openMap()">📍 แผนผัง</button>
+</div>
+
+<div id="page-pollen" class="full-page">
+    <button class="btn-x-close" onclick="closeAll()">✕</button>
+    <div class="form-item">
+        <h2>ผสมเกสร</h2>
+        <div style="display:flex; gap:12px; margin-bottom:15px;">
+            <input type="number" id="p-row" placeholder="แถว" inputmode="numeric">
+            <input type="number" id="p-col" placeholder="ต้น" inputmode="numeric">
+        </div>
+        <input type="date" id="p-date">
+        <button onclick="saveData('POLLEN')" style="width:100%; padding:20px; background:var(--dark); color:#fff; border-radius:20px; margin-top:20px; border:none; font-weight:600;">บันทึกเกสร</button>
+    </div>
+</div>
+
+<div id="page-bunch" class="full-page">
+    <button class="btn-x-close" onclick="closeAll()">✕</button>
+    <div class="form-item">
+        <h2>เพิ่มจั่นใหม่</h2>
+        <div style="display:flex; gap:12px; margin-bottom:15px;">
+            <input type="number" id="b-row" placeholder="แถว" inputmode="numeric">
+            <input type="number" id="b-col" placeholder="ต้น" inputmode="numeric">
+        </div>
+        <div class="color-row">
+            <div id="c-yellow" class="c-chip" style="background:#FFCC00; color:#000;" onclick="setColor('เหลือง','c-yellow')">เหลือง</div>
+            <div id="c-pink" class="c-chip" style="background:#FF6699;" onclick="setColor('ชมพู','c-pink')">ชมพู</div>
+            <div id="c-red" class="c-chip" style="background:#FF3B30;" onclick="setColor('แดง','c-red')">แดง</div>
+        </div>
+        <select id="b-dir" style="margin-top:15px;"><option>เหนือ</option><option>ใต้</option><option>ตะวันออก</option><option>ตะวันตก</option></select>
+        <input type="date" id="b-date" style="margin-top:15px;">
+        <button onclick="saveData('BUNCH')" style="width:100%; padding:20px; background:var(--green); color:#fff; border-radius:20px; margin-top:20px; border:none; font-weight:600;">บันทึกจั่น</button>
+    </div>
+</div>
+
+<div id="page-map" class="full-page" style="padding:0;">
+    <div style="position:sticky; top:0; background:#fff; padding:20px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;">
+    <h2 style="margin:0; font-size:18px;">แผนผัง</h2>
+    <button id="edit-map-btn" class="btn-edit-mode" onclick="toggleEditMode()">🛠️ แก้ไขผัง</button>
+    <button class="btn-x-close" style="position:static;" onclick="closeAll()">✕</button>
+    </div>
+    <div style="overflow:auto; height:calc(100vh - 80px);">
+        <div id="grid-map" class="grid-container"></div>
+    </div>
+</div>
+
+<div id="page-settings" class="full-page">
+    <button class="btn-x-close" onclick="closeAll()">✕</button>
+    <div class="form-item">
+        <h2>ตั้งค่าวัน</h2>
+        <label>เกสร (วัน)</label><input type="number" id="set-p-days" style="margin-bottom:15px;">
+        <label>จั่น (วัน)</label><input type="number" id="set-b-days">
+        <button onclick="saveSettings()" style="width:100%; padding:20px; background:var(--dark); color:#fff; border-radius:20px; margin-top:20px; border:none;">บันทึก</button>
+    </div>
+</div>
+
+<script>
+    let hiddenTrees = JSON.parse(localStorage.getItem('palm_hidden_v35')) || [];
+    let isEditMode = false;
+    let db = JSON.parse(localStorage.getItem('palm_db_v34')) || [];
+    let config = JSON.parse(localStorage.getItem('palm_cfg_v34')) || { pDays: 20, bDays: 150 };
+    let activeColor = 'เหลือง';
+
+    window.onload = () => {
+        document.getElementById('today-text').innerText = new Date().toLocaleDateString('th-TH', { weekday: 'long', day: 'numeric', month: 'long' });
+        document.querySelectorAll('input[type="date"]').forEach(inp => inp.valueAsDate = new Date());
+        document.getElementById('set-p-days').value = config.pDays;
+        document.getElementById('set-b-days').value = config.bDays;
+        setColor('เหลือง', 'c-yellow');
+        renderList();
+    };
+
+    function openPage(id) { document.getElementById('page-'+id).classList.add('active'); }
+    function closeAll() { document.querySelectorAll('.full-page').forEach(p => p.classList.remove('active')); renderList(); }
+    function setColor(c, id) { activeColor = c; document.querySelectorAll('.c-chip').forEach(el => el.classList.remove('selected')); document.getElementById(id).classList.add('selected'); }
+
+    function saveSettings() {
+        config.pDays = parseInt(document.getElementById('set-p-days').value) || 20;
+        config.bDays = parseInt(document.getElementById('set-b-days').value) || 150;
+        localStorage.setItem('palm_cfg_v34', JSON.stringify(config));
+        closeAll();
+    }
+
+    function saveData(mode) {
+        let r = document.getElementById(mode === 'POLLEN' ? 'p-row' : 'b-row').value;
+        let c = document.getElementById(mode === 'POLLEN' ? 'p-col' : 'b-col').value;
+        let d = document.getElementById(mode === 'POLLEN' ? 'p-date' : 'b-date').value;
+        if(!r || !c) return alert("กรุณาระบุต้น");
+        let desc = mode === 'POLLEN' ? '🧪 ผสมเกสร' : `🌴 จั่น (${activeColor}/${document.getElementById('b-dir').value})`;
+        db.push({ id: Date.now(), tree: `${r}-${c}`, type: desc, start: d, category: mode });
+        localStorage.setItem('palm_db_v34', JSON.stringify(db));
+        closeAll();
+    }
+
+    function renderList() {
+        const list = document.getElementById('master-list');
+        list.innerHTML = "";
+        const now = new Date().setHours(0,0,0,0);
+        let displayData = db.map(item => {
+            const targetDays = item.category === 'POLLEN' ? config.pDays : config.bDays;
+            const targetDate = new Date(item.start);
+            targetDate.setDate(targetDate.getDate() + targetDays);
+            return { ...item, diff: Math.ceil((targetDate - now) / 86400000) };
+        }).sort((a, b) => a.diff - b.diff);
+
+        displayData.forEach(item => {
+            list.innerHTML += `<div class="task-card" onclick="deleteRecord(${item.id})">
+                <div><div style="font-size:21px;font-weight:600;">ต้น ${item.tree}</div><div style="color:#8e8e93;font-size:14px;">${item.type}</div></div>
+                <div style="text-align:right;"><div style="font-size:26px;font-weight:600;color:${item.diff <= 0 ? 'var(--danger)' : '#000'}">${item.diff <= 0 ? 'ครบ' : item.diff}</div><div style="font-size:11px;color:#999;">${item.diff <= 0 ? 'กำหนด' : 'วันคงเหลือ'}</div></div>
+            </div>`;
+        });
+    }
+
+    function deleteRecord(id) { if(confirm("ลบข้อมูล?")) { db = db.filter(i => i.id !== id); localStorage.setItem('palm_db_v34', JSON.stringify(db)); renderList(); } }
+
+    function openMap() { renderGridMap(); openPage('map'); }
+    
+    
+    function toggleEditMode() {
+    isEditMode = !isEditMode;
+    const btn = document.getElementById('edit-map-btn');
+    btn.innerText = isEditMode ? '✅ บันทึกผัง' : '🛠️ แก้ไขผัง';
+    btn.classList.toggle('active');
+    renderGridMap();
+}
+
+function renderGridMap() {
+    const grid = document.getElementById('grid-map');
+    grid.innerHTML = "";
+    const now = new Date().setHours(0,0,0,0);
+    const treeStatus = {};
+
+    db.forEach(item => {
+        const target = new Date(item.start);
+        target.setDate(target.getDate() + (item.category === 'POLLEN' ? config.pDays : config.bDays));
+        const diff = Math.ceil((target - now) / 86400000);
+        if (treeStatus[item.tree] === undefined || diff < treeStatus[item.tree]) treeStatus[item.tree] = diff;
+    });
+
+    for (let r = 1; r <= 30; r++) {
+        for (let c = 1; c <= 14; c++) {
+            const id = `${r}-${c}`;
+            const d = treeStatus[id];
+            const isHidden = hiddenTrees.includes(id);
+            const circ = document.createElement('div');
+            
+            let statusClass = isHidden ? 'is-hidden' : '';
+            if (!isHidden && d !== undefined) {
+                statusClass = (d <= 0 ? 'is-overdue' : (d <= 5 ? 'is-urgent' : (d <= 10 ? 'is-warning' : 'has-data')));
+            }
+
+            circ.className = 'tree-circle ' + statusClass;
+            circ.innerText = id;
+
+            circ.onclick = () => {
+                if (isEditMode) {
+                    if (hiddenTrees.includes(id)) {
+                        hiddenTrees = hiddenTrees.filter(t => t !== id);
+                    } else {
+                        hiddenTrees.push(id);
+                    }
+                    localStorage.setItem('palm_hidden_v35', JSON.stringify(hiddenTrees));
+                    renderGridMap();
+                } else if (!isHidden) {
+                    handleTreeClick(id, d, r, c);
+                }
+            };
+            grid.appendChild(circ);
+        }
+    }
+}
+
+function handleTreeClick(id, d, r, c) {
+    if (d !== undefined) {
+        if (confirm(`ต้นที่ ${id} (ลบสัญลักษณ์?)`)) {
+            db = db.filter(item => item.tree !== id);
+            localStorage.setItem('palm_db_v34', JSON.stringify(db));
+            renderGridMap();
+            renderList();
+        }
+    } else {
+        if (confirm(`ต้นที่ ${id} เพิ่มข้อมูลใหม่?`)) {
+            document.getElementById('b-row').value = r;
+            document.getElementById('b-col').value = c;
+            closeAll();
+            openPage('bunch');
+        }
+    }
+}
+    
+</script>
+</body>
+</html>
